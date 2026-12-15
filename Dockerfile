@@ -11,10 +11,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -s /bin/bash agent
 
-# Multica CLI（官方安装脚本，装到 /root/.local/bin 后挪进全局 PATH）
-RUN curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash \
-    && export PATH="/root/.local/bin:$PATH" \
-    && install -m 0755 "$(command -v multica)" /usr/local/bin/multica
+# Multica CLI（官方安装脚本）：root 可写 /usr/local/bin，显式指定目标目录
+# 注意：脚本默认就装到 /usr/local/bin，不要再 `install "$(command -v multica)" /usr/local/bin/multica`（同文件会报 exit 1）
+RUN curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | MULTICA_BIN_DIR=/usr/local/bin bash \
+    && multica version
 
 RUN mkdir -p /data/home /data/workspaces && chown -R agent:agent /data
 COPY entrypoint.sh /entrypoint.sh
