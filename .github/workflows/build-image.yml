@@ -10,7 +10,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE: ghcr.io/nitrose/multicaagent
+  IMAGE: ghcr.io/nickjerome/multicaagent
 
 jobs:
   build:

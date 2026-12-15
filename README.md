@@ -11,8 +11,8 @@
 推送 `main` 分支自动触发 GitHub Actions 构建，产出：
 
 ```
-ghcr.io/nitrose/multicaagent:latest
-ghcr.io/nitrose/multicaagent:<commit-sha>
+ghcr.io/nickjerome/multicaagent:latest
+ghcr.io/nickjerome/multicaagent:<commit-sha>
 ```
 
 每周一 03:23 也会定时重建（刷新基线版本）。
@@ -31,7 +31,7 @@ ghcr.io/nitrose/multicaagent:<commit-sha>
 
 | 表单项 | 值 |
 |---|---|
-| 容器镜像 | `ghcr.io/nitrose/multicaagent:latest` |
+| 容器镜像 | `ghcr.io/nickjerome/multicaagent:latest` |
 | 计算规格 | Small (1C/1G) 起 |
 | 容器监听端口 | `0`（后台任务模式，daemon 纯出站） |
 | 默认访问域名 | 关 |
@@ -58,5 +58,5 @@ ghcr.io/nitrose/multicaagent:<commit-sha>
 ## 本地构建
 
 ```bash
-docker build -t ghcr.io/nitrose/multicaagent:local .
+docker build -t ghcr.io/nickjerome/multicaagent:local .
 ```
