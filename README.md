@@ -8,14 +8,18 @@
 
 ## 镜像构建
 
-推送 `main` 分支自动触发 Gitea Actions 构建，产出：
+推送 `main` 分支自动触发 GitHub Actions 构建，产出：
 
 ```
-git.akagiyui.com/wangjerome/multicaagent:latest
-git.akagiyui.com/wangjerome/multicaagent:<commit-sha>
+ghcr.io/nitrose/multicaagent:latest
+ghcr.io/nitrose/multicaagent:<commit-sha>
 ```
 
 每周一 03:23 也会定时重建（刷新基线版本）。
+
+> Forgejo 镜像仓库（git.akagiyui.com）同步构建 `git.akagiyui.com/wangjerome/multicaagent:latest`，作为备用。
+>
+> ⚠️ GHCR 包默认私有：首次构建成功后到仓库 Settings → Packages 把可见性改为 Public（LeaFlow 拉取免凭据）；保持私有的话需要在 LeaFlow 的 Vault 里配 GHCR 凭据。
 
 ## 版本新鲜度
 
@@ -27,7 +31,7 @@ git.akagiyui.com/wangjerome/multicaagent:<commit-sha>
 
 | 表单项 | 值 |
 |---|---|
-| 容器镜像 | `git.akagiyui.com/wangjerome/multicaagent:latest` |
+| 容器镜像 | `ghcr.io/nitrose/multicaagent:latest` |
 | 计算规格 | Small (1C/1G) 起 |
 | 容器监听端口 | `0`（后台任务模式，daemon 纯出站） |
 | 默认访问域名 | 关 |
@@ -54,5 +58,5 @@ git.akagiyui.com/wangjerome/multicaagent:<commit-sha>
 ## 本地构建
 
 ```bash
-docker build -t git.akagiyui.com/wangjerome/multicaagent:local .
+docker build -t ghcr.io/nitrose/multicaagent:local .
 ```
