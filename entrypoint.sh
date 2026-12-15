@@ -27,12 +27,15 @@ update_pkg() {
 update_pkg @anthropic-ai/claude-code claude
 update_pkg opencode-ai opencode
 
-# ---- 登录：~/.multica 无登录态时用 MULTICA_PAT 登录一次 ----
-if ! multica --profile "$PROFILE" auth status >/dev/null 2>&1; then
+# ---- 登录：登录态文件不存在时用 MULTICA_PAT 登录一次 ----
+# 注意：不能用 `multica auth status` 的退出码判断——未登录时它也返回 0（只打印提示），
+# 必须直接检查 profile 配置文件是否存在
+AUTH_CONFIG="$HOME/.multica/profiles/$PROFILE/config.json"
+if [ ! -f "$AUTH_CONFIG" ]; then
   if [ -n "${MULTICA_PAT:-}" ]; then
     printf '%s' "$MULTICA_PAT" | multica --profile "$PROFILE" login --token
   else
-    echo "FATAL: no saved auth and no MULTICA_PAT secret injected" >&2
+    echo "FATAL: no saved auth ($AUTH_CONFIG) and no MULTICA_PAT secret injected" >&2
     exit 1
   fi
 fi
