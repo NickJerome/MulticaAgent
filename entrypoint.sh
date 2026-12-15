@@ -1,18 +1,25 @@
 #!/bin/bash
-# Multica agent-node entrypoint：
-#   1. 尽力把 agent CLI 更新到最新版（npm 全局目录在 /data，持久化缓存；失败回退镜像内置版本，不阻塞启动）
-#   2. 首启登录（MULTICA_PAT 机密注入；登录态存 /data/home/.multica，之后重启不再需要 PAT）
-#   3. 切工作区（可选）→ 前台跑 daemon
+# Multica agent-node entrypoint（对齐官方自托管快速上手顺序）：
+#   0. npm 全局目录指向 /data（持久化缓存 + 非 root 可写）
+#   1. 尽力把 agent CLI 更新到最新版（失败回退镜像内置版本，不阻塞启动）
+#   2. config set server_url / app_url（官方顺序：先配置服务器再登录）
+#   3. 无登录态时用 MULTICA_PAT 登录一次（登录态存 /data，之后重启不再需要 PAT）
+#   4. 切工作区（可选）→ 前台跑 daemon
 set -euo pipefail
 
 export HOME="${HOME:-/data/home}"
 mkdir -p "$HOME" /data/workspaces /data/npm-global
 
-# npm 全局目录放 /data：跨容器重建复用已装版本，且非 root 可写
 npm config set prefix /data/npm-global
 export PATH="/data/npm-global/bin:$PATH"
 
 PROFILE=container
+
+# ---- 服务器地址：默认你的实例，可用环境变量覆盖 ----
+SERVER_URL="${MULTICA_SERVER_URL:-https://multica.134500.xyz}"
+APP_URL="${MULTICA_APP_URL:-$SERVER_URL}"
+multica --profile "$PROFILE" config set server_url "$SERVER_URL"
+multica --profile "$PROFILE" config set app_url "$APP_URL"
 
 # ---- agent CLI 最佳努力更新（容器每次启动都拉最新；网络失败就用缓存/内置版本）----
 update_pkg() {
@@ -27,15 +34,17 @@ update_pkg() {
 update_pkg @anthropic-ai/claude-code claude
 update_pkg opencode-ai opencode
 
-# ---- 登录：登录态文件不存在时用 MULTICA_PAT 登录一次 ----
-# 注意：不能用 `multica auth status` 的退出码判断——未登录时它也返回 0（只打印提示），
-# 必须直接检查 profile 配置文件是否存在
+# ---- 登录 ----
+# 两个坑都避掉：
+# 1) `multica auth status` 未登录时也返回 exit 0，不能用退出码判断；
+# 2) `config set` 会创建 config.json（只有 server_url 没有 token），
+#    所以不能只看文件存在，要 grep "token" 键（omitempty：没登录时键不存在）
 AUTH_CONFIG="$HOME/.multica/profiles/$PROFILE/config.json"
-if [ ! -f "$AUTH_CONFIG" ]; then
+if ! { [ -f "$AUTH_CONFIG" ] && grep -q '"token"' "$AUTH_CONFIG"; }; then
   if [ -n "${MULTICA_PAT:-}" ]; then
-    printf '%s' "$MULTICA_PAT" | multica --profile "$PROFILE" login --token
+    multica --profile "$PROFILE" login --token "$MULTICA_PAT"
   else
-    echo "FATAL: no saved auth ($AUTH_CONFIG) and no MULTICA_PAT secret injected" >&2
+    echo "FATAL: no saved auth in $AUTH_CONFIG and no MULTICA_PAT secret injected" >&2
     exit 1
   fi
 fi
@@ -45,6 +54,6 @@ if [ -n "${MULTICA_WORKSPACE:-}" ]; then
   multica --profile "$PROFILE" workspace switch "$MULTICA_WORKSPACE" || true
 fi
 
-# ---- daemon：前台运行，交给平台重启策略保活 ----
+# ---- daemon：前台运行（--foreground 交给平台重启策略保活；--no-auto-update 避免在临时 FS 里自我更新）----
 exec multica --profile "$PROFILE" daemon start --foreground --no-auto-update \
   --workspaces-root /data/workspaces
