@@ -15,10 +15,10 @@ export PATH="/data/npm-global/bin:$PATH"
 
 PROFILE=container
 
-# ---- 服务器地址：默认你的实例，可用环境变量覆盖 ----
-SERVER_URL="${MULTICA_SERVER_URL:-https://multica.134500.xyz}"
-APP_URL="${MULTICA_APP_URL:-$SERVER_URL}"
-multica --profile "$PROFILE" config set server_url "$SERVER_URL"
+# ---- 服务器地址：必须由 MULTICA_SERVER_URL 注入（不做默认兜底，缺了快速失败避免连错服务器）----
+: "${MULTICA_SERVER_URL:?FATAL: MULTICA_SERVER_URL env var not injected}"
+APP_URL="${MULTICA_APP_URL:-$MULTICA_SERVER_URL}"
+multica --profile "$PROFILE" config set server_url "$MULTICA_SERVER_URL"
 multica --profile "$PROFILE" config set app_url "$APP_URL"
 
 # ---- agent CLI 最佳努力更新（容器每次启动都拉最新；网络失败就用缓存/内置版本）----
